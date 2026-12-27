@@ -70,7 +70,11 @@ code:    .res 1216          ; writes to the video memory, prepared by the parts
 .segment "TILES"
     .incbin "build/title.chr"
     .incbin "build/credits.chr", 0, 53 * 4096     ; the opening, the final picture and the credits
-    .incbin "build/stars.chr"       ; from bank 57 on
+    .incbin "build/stars.chr", 0, 6 * 4096        ; from bank 57 on
+    .repeat 256                     ; bank 63: full tiles of colour 1, the shutters of part 04
+        .res 8, $FF
+        .res 8, 0
+    .endrepeat
 
 .segment "TILES1"               ; second page of 256K, $5130 = 1
     .incbin "build/explosion.chr"   ; with the tiles of the ships

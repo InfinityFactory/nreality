@@ -71,7 +71,7 @@ def main(source, out):
                 if k == len(tiles): tiles.append(c)
                 names.append(0 if k is None else k & 255); banks.append(0 if k is None else 0x40 | TEXT + (k >> 8))
     assert len(tiles) <= 4 * 256; x, y, light = ways(); cut = lambda v, n=32: [v[i:i + n] for i in range(0, len(v), n)]; X = np.arange(256); Y = np.arange(88); C = np.arange(32)
-    open(out + '.chr', 'wb').write((bits(q).tobytes() + bits(np.array(tiles)).tobytes()).ljust(7 * 4096, b'\0'))          # banks 57 to 63, the last one empty
+    open(out + '.chr', 'wb').write((bits(q).tobytes() + bits(np.array(tiles)).tobytes()).ljust(7 * 4096, b'\0'))          # banks 57 to 62, and 63, which src/main.s uses for part 04
     with open(out + '.inc', 'w') as f:
         f.write(f'; made by tools/stars.py\nLOOP = {LOOP}\nLIFE = {LIFE}\nPART = {PART}\nFAR = {FAR}\nSTARS_BANK = {BANK}\nSTEPS = {STEPS}\nFADE = {FADE}\nFADE_STEP = {FADE_STEP}\n')
         f.write(f'RAMP = {RAMP}\nFASTER = {65536 // RAMP}\nFULL = {FULL}\nNONE = {NONE}\nHALF = {HALF}\n.macro STARS_DATA\n')

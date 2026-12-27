@@ -30,6 +30,7 @@ if __name__ == '__main__':
     bad, seen = 0, []
     for c in np.unique(e):
         v, n = np.unique(g[e == c], return_counts=True); bad += int(n.sum() - n.max()); seen.append(int(v[n.argmax()]))
-    same = len(seen) - len(set(seen))
-    print(f'{sys.argv[2]}: {bad} different pixels, {same} merged colours')
-    sys.exit(bool(bad or same))
+    same = len(seen) - len(set(seen)); far = 0                # and the colours must be near: a wrong palette can have the right shapes
+    for c, v in zip(np.unique(e).tolist(), seen): far += max(abs((c >> s & 255) - (v >> s & 255)) for s in (0, 8, 16)) > 80
+    print(f'{sys.argv[2]}: {bad} different pixels, {same} merged colours, {far} wrong colours')
+    sys.exit(bool(bad or same or far))

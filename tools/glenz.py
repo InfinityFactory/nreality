@@ -175,7 +175,7 @@ def main(program, title, out):
         if len(data) % 8192 + len(b) + 1 > 8192: data += b'\xff'; data += bytes(-len(data) % 8192)
         data += b
     data += b'\0'; open(out + '.bin', 'wb').write(data)
-    # the title: turns grey while two black shutters close on it. Rows to blank at each frame
+    # the title: turns grey while two black shutters close on it; its third palette is black, for them. Rows to blank at each frame
     pal = np.frombuffer(open(title, 'rb').read(), np.uint8)[-16:]; grey = []
     for s in (1, 2, 3, 4): t_ = NES[pal] * (1 - s / 4) + 120 * s / 4; near = np.array([0x00, 0x10, 0x30, 0x0F]); grey.append(np.where(pal == 0x0F, 0x0F, near[((t_[:, None] - NES[near]) ** 2).sum(-1).argmin(-1)]))
     zy = [0]; speed = 0

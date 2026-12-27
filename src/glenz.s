@@ -11,7 +11,7 @@
 GLENZ_BANK = 48                     ; where cfg/mmc5.cfg puts the stream
 NAMES = $6000                       ; the picture, in PRG-RAM: names and attributes
 ATTRS = $6400
-BLANK = 63                          ; a bank with empty tiles only, in every page of CHR
+BLANK = $80 | 63                    ; full tiles in the first page of CHR, empty ones in the others; the third palette, black in the title
 ROWS  = 7                           ; in a vblank
 FEWER = 4                           ; the same, when the palettes change too
 
@@ -34,6 +34,19 @@ vec:     .res 2
 
 .segment "GLENZ"
 pictures: .incbin "build/glenz.bin"
+
+.segment "CODE3"                    ; after all the rest: the code of the pictures must not move
+closing:                            ; the last frame of the shutters: all the colours black, for the empty tiles that follow
+    lda n
+    cmp #SHUTTER - 1
+    bne :++
+    lda #$0F
+    ldx #15
+:   sta pal,x
+    dex
+    bpl :-
+    inc pal_go
+:   jmp wait
 
 .code
 .include "build/glenz.inc"
@@ -176,7 +189,7 @@ glenz:
     inc pal_go
 @same:
     inc vjob
-    jsr wait
+    jsr closing                     ; `wait`, but black for all the colours in the last frame
     inc n
     lda n
     cmp #SHUTTER
