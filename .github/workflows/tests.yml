@@ -1,0 +1,35 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+# The tests only read the code: no write access for the token.
+permissions:
+  contents: read
+
+jobs:
+  rom:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get the original sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mtuomi/SecondReality
+          ref: 071a82eddb7a7390dbaa491a8a473e0e923a55c2
+          path: original
+      - name: Get the C++ port, which draws the 3D scenes
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: XorJS/SecondRealityPlusPlus
+          ref: 5a9463b6323cec3d83bab294a0c2251493df402d # v1.0
+          path: port
+      - name: Install cc65, numpy and jsnes
+        run: |
+          brew install cc65
+          python3 -m venv .venv
+          .venv/bin/pip install numpy
+          npm install --prefix build/npm jsnes@3.1.0
+      - name: Build and test
+        run: make -j3 test PY=.venv/bin/python ORIG=original PORT=port JSNES="$PWD/build/npm/node_modules/jsnes/dist/jsnes.min.js"
