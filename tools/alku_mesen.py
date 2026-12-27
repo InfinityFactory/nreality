@@ -10,7 +10,7 @@ here = os.path.dirname(os.path.abspath(__file__)); rom, labels, out = map(os.pat
 exe = os.environ.get('MESEN') or os.path.expanduser('~/Applications/Mesen.app/Contents/MacOS/Mesen')
 at = {l.split()[2][1:]: int(l.split()[1], 16) for l in open(labels)}
 lua = f'{out}/alku.lua'
-open(lua, 'w').write(f"SX, CT, CUR = {at['scrollx_now']}, {at['ctrl_now']}, {at['cur']}\n" + open(here + '/alku.lua').read())
+open(lua, 'w').write(f"SX, CT, CUR, SHIPS, BOOM = {at['scrollx_now']}, {at['ctrl_now']}, {at['cur']}, {at['shipf']}, {at['boomf']}\n" + open(here + '/alku.lua').read())
 for _ in range(2):                          # the first run after installing Mesen prints nothing
     r = subprocess.run([exe, '--testRunner', '--nes.ramPowerOnState=Random', '--nes.randomizeMapperPowerOnState=true',
                         '--nes.randomizeCpuPpuAlignment=true', lua, rom], capture_output=True, text=True, errors='replace', timeout=120)
@@ -21,9 +21,11 @@ for l in r.stdout.splitlines():
     if 'PNG ' in l:
         _, n, px, cur, pal, h = l[l.index('PNG '):].split(); path = f'{out}/a{n}.png'; open(path, 'wb').write(bytes.fromhex(h))
         a = draw(int(px), int(cur)); p = np.frombuffer(bytes.fromhex(pal), np.uint8); want, g, wrong = np.where(a % 4, p[a], p[0]), read(path), 0
+        b = draw(int(px), 255); half = np.where(b % 4, p[b], p[0]) if int(cur) < 128 and (p[13:] == 0x0F).all() else want     # a black text may be half removed already
+        lut = np.zeros(64, np.int64)
         for c in np.unique(want):
-            v, k = np.unique(g[want == c], return_counts=True); m = seen.setdefault(int(c), int(v[k.argmax()])); wrong += int(k[v != m].sum())
-        frames += 1; bad += wrong > 0
+            v, k = np.unique(g[want == c], return_counts=True); m = seen.setdefault(int(c), int(v[k.argmax()])); lut[c] = m
+        wrong = int(((g != lut[want]) & (g != lut[half])).sum()); frames += 1; bad += wrong > 0
         if wrong: print('frame', n, 'scroll', px, 'text', cur, 'wrong pixels', wrong)
     elif 'LATE ' in l: late, last, where = l[l.index('LATE ')+5:].split(' ', 2)
 print(f'Mesen: {frames} frames, {bad} wrong, {late} video writes outside the vblank (the last at line {last}, {where}; the limit is 260)')

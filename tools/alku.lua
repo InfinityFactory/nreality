@@ -4,7 +4,9 @@
 local WANT, F, ren, late, last, where = {}, 0, false, 0, 0, ""
 for f in string.gmatch("150 700 1100 1500 1989 1990 1991 1992 2300 3300 3495 3496 3497 3498 3750 3900 4200", "%d+") do WANT[tonumber(f)] = 1 end
 emu.addMemoryCallback(function(a, v) ren = (v & 0x18) ~= 0 end, emu.callbackType.write, 0x2001)
+-- The ships and the explosion change the attributes ($5C00) while the picture is drawn: the MMC5 allows it
 local function vw(a)
+  if a >= 0x5C00 and emu.read(SHIPS, emu.memType.nesInternalRam) + emu.read(BOOM, emu.memType.nesInternalRam) > 0 then return end
   local l = emu.getState()["ppu.scanline"]
   if ren and l >= 0 and l < 240 then late = late + 1 end
   if ren and l > last then last = l; where = "frame " .. F end

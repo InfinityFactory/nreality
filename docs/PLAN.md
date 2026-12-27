@@ -90,12 +90,9 @@ The songs repeat themselves, so it takes a quarter less.
 ## Differences from the original in part 00
 
 - The first 15 seconds of black are cut: the song starts from order 2, with the first text.
-- The third text showed the Dolby Surround logo, a trademark of others and not true here. It
-  says "8 bit sound" instead.
 - The credits are a little higher, over the sky only: a text replaces whole 8x8 squares.
 - The slate blue of the ground, which the NES does not have, is a mix of points of black, dark blue and grey; the glow behind the
   mountains is made of scattered purple points on black.
-- A fifth credit, for this port, follows the four of the original in the pause before the ships.
 
 ## Differences from the original in part 01
 

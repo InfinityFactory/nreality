@@ -10,6 +10,10 @@ Public License, version 3, this term is added to the licence of the code:
 > This license does not grant any rights under trademark law to use the name
 > "Infinity Factory".
 
+The opening shows the Dolby Surround logo because the original does. It is a
+trademark of Dolby Laboratories. The sound of this port is not Dolby Surround, and
+this project is not affiliated with or endorsed by Dolby.
+
 NES is a trademark of Nintendo. This project is not affiliated with or endorsed by
 Nintendo.
 

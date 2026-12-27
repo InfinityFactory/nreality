@@ -12,16 +12,15 @@ from img2nes import NES, IDS, resize, err, png
 
 TOP, ROWS, LEVELS = 3, 23, 8
 FONT = "ABCDEFGHIJKLMNOPQRSTUVWXabcdefghijklmnopqrstuvwxyz0123456789!?,.:"
-# (first row in tiles, text) as in MAIN.C. The original shows the Dolby Surround logo in the third
-# one: it is a trademark of others, and untrue here
+LOGO = '\1'                                                  # the Dolby Surround logo: the font has it in two halves
+# (first row in tiles, text) as in MAIN.C
 STILL = [[(9, 'A'), (12, 'Future Crew'), (15, 'Production')],
          [(11, 'First Presented'), (14, 'at Assembly 93')],
-         [(11, 'in'), (14, '8 bit sound')]]
+         [(9, 'in'), (12, LOGO)]]
 MOVING = [[(7, 'Graphics'), (10, 'Marvel'), (13, 'Pixel')],
           [(7, 'Music'), (10, 'Purple Motion'), (13, 'Skaven')],
           [(5, 'Code'), (8, 'Psi'), (11, 'Trug'), (14, 'Wildfire')],
-          [(7, 'Additional Design'), (10, 'Abyss'), (13, 'Gore')],
-          [(7, 'Humbly ported'), (10, 'to the NES by'), (13, 'Infinity Factory')]]    # ours, after theirs
+          [(7, 'Additional Design'), (10, 'Abyss'), (13, 'Gore')]]
 TEXT_RGB = [(70, 80, 120), (150, 165, 205), (235, 240, 255)]
 
 def glyphs(path):
@@ -32,12 +31,14 @@ def glyphs(path):
         b = x
         while ink[x]: x += 1
         out[ch] = g[:, b:x]
-    out[' '] = np.zeros((len(g), 16)); return out
+    wide = np.flatnonzero(np.diff(np.r_[0, ink, 0])).reshape(-1, 2); (a, b), (c, d) = [w for w in wide if w[1] - w[0] > 100]
+    half = np.zeros((2, 40, b - a)); half[0, :30], half[1, 19:] = g[:, a:b], g[:21, c:d]      # the second is 19 lines lower
+    out[LOGO] = half.max(0); out[' '] = np.zeros((len(g), 16)); return out
 
 def line(font, text):
     """320x400 pixels -> 256x240: 0.8 of the width, 0.6 of the height."""
-    p = np.concatenate([np.pad(font[c], ((0, 0), (0, 2))) for c in text], 1)
-    p = np.pad(p, ((1, 9), (0, -p.shape[1] % 5)))            # 40 lines become 24
+    p = np.concatenate([np.pad(font[c], ((0, 0), (0, 2))) for c in text], 1); high = len(p) < 40
+    p = np.pad(p, ((high, 9 * high), (0, -p.shape[1] % 5)))  # 40 lines become 24
     return resize(p[..., None], p.shape[1] * 4 // 5, 24)[..., 0]
 
 def bits(pix):
@@ -130,6 +131,7 @@ def main(src, out, first):
     for i, lines in enumerate(STILL + MOVING):
         runs, banks, img = text(font, lines, 1 if i < len(STILL) else 8); shots.append(img)
         inc.append((first + len(chr_) // 4096, runs)); chr_ += b''.join(banks)
+    chr_ = chr_.ljust((end.BANK - first) * 4096, b'\0')       # the banks left are for the credits
     text_ids = IDS[err(np.array(TEXT_RGB, float), IDS).argmin(-1)]
     open(out + '.chr', 'wb').write(chr_); open(out + '.nam', 'wb').write(b''.join(n.tobytes().ljust(1024, b'\0') for n in names)); open(out + '.exr', 'wb').write(ex.tobytes().ljust(1024, b'\0'))
     with open(out + '.inc', 'w') as f:

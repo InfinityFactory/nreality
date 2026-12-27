@@ -40,7 +40,7 @@ delay:   .res 1
 alku_nam: .incbin "build/alku.nam"  ; two screens of 1024 bytes, as in video memory
 alku_exr: .incbin "build/alku.exr"
 .include "build/alku.inc"
-; places in the music: 0-8 the texts, 9 the ships, 10 the explosion, 11 the title
+; places in the music: 0-7 the texts, 8 a credit without text, 9 the ships, 10 the explosion, 11 the title
 sync_order: .byte $02, $03, $03, $04, $05, $06, $07, $08, $09, $0B, $0D, $0E
 sync_row:   .byte $00, $00, $2F, $2F, $2F, $2F, $2F, $2F, $2F, $2F, $00, $00
 
@@ -569,7 +569,7 @@ alku:
     pla
     clc
     adc #1
-    cmp #9
+    cmp #8
     bne :-
 
     rts
