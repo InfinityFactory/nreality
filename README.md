@@ -89,7 +89,8 @@ pictures per second. The [plan](docs/PLAN.md) lists all the differences, part by
 
 You need [cc65](https://cc65.github.io/), Python 3 with `numpy`, a C++ compiler, and
 next to this folder the original sources and their
-[C++ port](https://github.com/XorJS/SecondRealityPlusPlus), which draws the 3D scenes:
+[C++ port](https://github.com/XorJS/SecondRealityPlusPlus), which draws the 3D
+scenes and holds the data of many parts in a form that is easy to read:
 
 ```sh
 git clone https://github.com/mtuomi/SecondReality.git ../second-reality
@@ -129,8 +130,10 @@ The ROM is `dist/nreality.nes`. If the sources are elsewhere, use
 To Future Crew, for the demo, for its source code, and for everyone who saw it and
 decided to learn how computers work. Next time, please invite us.
 
-Thanks also to the authors of [Second Reality++](https://github.com/XorJS/SecondRealityPlusPlus),
-the C++ port that draws the 3D scenes during our build.
+Thanks also to XorJS for [Second Reality++](https://github.com/XorJS/SecondRealityPlusPlus),
+the C++ port that our build uses to draw the 3D scenes and to read much of the
+original data, and to Gargaj / Conspiracy for the Windows port it comes from. None of
+its code runs on the NES, but without it this ROM could not be built.
 
 ## License
 

@@ -18,9 +18,12 @@ the pictures in `docs/pictures/` show of them, converted to the NES. The build r
 copy of <https://github.com/mtuomi/SecondReality>. Future Crew released them into
 the public domain in 2013.
 
-The 3D scenes are drawn, during the build, by the C++ port at
-<https://github.com/XorJS/SecondRealityPlusPlus>, which is in the public domain too
-(Unlicense). Its files are not in this repository either.
+The build also uses Second Reality++, the C++ port by XorJS at
+<https://github.com/XorJS/SecondRealityPlusPlus>, based on the Windows port by
+Gargaj / Conspiracy. It draws the 3D scenes, and the original data of many parts
+(the tunnel, the forest, the lens, the plasma, the credits and others) is read from its
+files. It is in the public domain too (Unlicense). Its files are not in this repository
+either, and none of its code is in the ROM.
 
 Converting a picture or a tune to the NES does not make it ours. We claim no
 rights to the pictures, the music and the texts that the tools take from the
