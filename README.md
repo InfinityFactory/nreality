@@ -6,7 +6,7 @@
 the MMC5 mapper, made from the original source code and data that Future Crew
 [released into the public domain](https://github.com/mtuomi/SecondReality).
 
-This is an unofficial port. It is not made or endorsed by Future Crew.
+NReality is short for NES Reality. This is an unofficial port: it is not made or endorsed by Future Crew.
 
 <img src="docs/pictures/title.png" width="256" alt="The title screen"> <img src="docs/pictures/glenz.png" width="256" alt="A blue solid inside a red one"> <img src="docs/pictures/circles.png" width="256" alt="Crossing circles">
 <img src="docs/pictures/mountains.png" width="256" alt="A text that runs over the mountains, behind the leaves"> <img src="docs/pictures/lens.png" width="256" alt="A lens over a face"> <img src="docs/pictures/rotozoomer.png" width="256" alt="The same face, turning and zooming">
