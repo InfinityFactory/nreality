@@ -9,7 +9,8 @@
 // Copyright (c) 2026 Infinity Factory. SPDX-License-Identifier: GPL-3.0-only. More in LICENSING.md
 import fs from 'fs'; import { createRequire } from 'module';
 if (!process.env.JSNES) { console.error('Set JSNES to the path of jsnes.min.js (npm package jsnes 3.1.0)'); process.exit(2); }
-const { NES } = createRequire(import.meta.url)(process.env.JSNES);
+// Inside its npm package, Node takes the file for a module: then it leaves jsnes in globalThis
+const jsnes = createRequire(import.meta.url)(process.env.JSNES), { NES } = jsnes.NES ? jsnes : globalThis.jsnes;
 const [rom, labels, count, first = 0, ahead] = process.argv.slice(2);
 const at = Object.fromEntries(fs.readFileSync(labels, 'utf8').trim().split('\n').map(l => { const a = l.split(' '); return [a[2].slice(1), parseInt(a[1], 16)]; }));
 let fb; const nes = new NES({ onFrame: b => fb = b, emulateSound: false }), seen = new Map();

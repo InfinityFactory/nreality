@@ -4,7 +4,8 @@
 import fs from 'fs'; import zlib from 'zlib'; import { createRequire } from 'module';
 const lib = process.env.JSNES;
 if (!lib) { console.error('Set JSNES to the path of jsnes.min.js (npm package jsnes 3.1.0)'); process.exit(2); }
-const { NES } = createRequire(import.meta.url)(lib);
+// Inside its npm package, Node takes the file for a module: then it leaves jsnes in globalThis
+const jsnes = createRequire(import.meta.url)(lib), { NES } = jsnes.NES ? jsnes : globalThis.jsnes;
 const [rom, out, ...list] = process.argv.slice(2), want = new Set(list.map(Number));
 let fb; const nes = new NES({ onFrame: b => fb = b, emulateSound: false });
 nes.loadROM(fs.readFileSync(rom).toString('latin1'));

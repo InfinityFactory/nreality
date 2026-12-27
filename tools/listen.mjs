@@ -6,7 +6,8 @@
 // Copyright (c) 2026 Infinity Factory. SPDX-License-Identifier: GPL-3.0-only. More in LICENSING.md
 import fs from 'fs'; import { createRequire } from 'module';
 if (!process.env.JSNES) { console.error('Set JSNES to the path of jsnes.min.js (npm package jsnes 3.1.0)'); process.exit(2); }
-const { NES } = createRequire(import.meta.url)(process.env.JSNES);
+// Inside its npm package, Node takes the file for a module: then it leaves jsnes in globalThis
+const jsnes = createRequire(import.meta.url)(process.env.JSNES), { NES } = jsnes.NES ? jsnes : globalThis.jsnes;
 const [rom, traceFile, out, again] = process.argv.slice(2), W = 18, file = x => traceFile.replace(/\.\d+\.trace$/, x);
 // What is played: from a frame to another of a segment, and then the next line
 const own = traceFile.split('.').at(-2), size = n => fs.statSync(file(`.${n}.trace`)).size / W, [to, segment = own] = (again ?? '').split(':').reverse(), lines = [[own, 0, size(own)]];

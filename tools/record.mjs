@@ -3,7 +3,8 @@
 // Usage: JSNES=path/to/jsnes.min.js node tools/record.mjs rom.nes count step [first]   (HOLD=select: as in frames.mjs)
 // Copyright (c) 2026 Infinity Factory. SPDX-License-Identifier: GPL-3.0-only. More in LICENSING.md
 import fs from 'fs'; import { createRequire } from 'module';
-const { NES } = createRequire(import.meta.url)(process.env.JSNES), [rom, count, step, first = 0] = process.argv.slice(2);
+// Inside its npm package, Node takes the file for a module: then it leaves jsnes in globalThis
+const jsnes = createRequire(import.meta.url)(process.env.JSNES), { NES } = jsnes.NES ? jsnes : globalThis.jsnes, [rom, count, step, first = 0] = process.argv.slice(2);
 let fb; const nes = new NES({ onFrame: b => fb = b, emulateSound: false }); nes.loadROM(fs.readFileSync(rom).toString('latin1')); nes.ppu.clipToTvSize = false;
 if (process.env.HOLD) nes.buttonDown(1, 2);
 const out = Buffer.alloc(61440), old = new Int32Array(61440); let map, changed = [];
