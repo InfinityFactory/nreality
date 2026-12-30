@@ -96,3 +96,43 @@ def voices(original, m, spans, keep):
         else: jobs[ids[key][-1][1]][1].add(end - frame - ids[key][-1][0])
         at.update({frame + k: i for k, i in ids[key]})
     return encoded(jobs), at
+
+def loop(cut, begin, end, frames):
+    """The most even place of the song between begin and end (seconds) that can go round after these frames, and the sound there, for 1 round at RATE.
+    The end fades into what comes before the beginning: two different sounds, so the sum of the squares of the two volumes stays 1"""
+    x = cut(begin, round((end - begin) * 60.0988))[int(.05 * RATE):]; long, mix = round(frames / 60.0988 * RATE), int(.3 * RATE); f = np.fft.rfftfreq(len(x), 1 / RATE) + 1e-6
+    x = np.fft.irfft(np.fft.rfft(x) / np.sqrt(1 + (22 / f) ** 6) / np.sqrt(1 + (f / 2500) ** 6), len(x)); best = None
+    high = np.fft.irfft(np.fft.rfft(x) * (f > 600), len(x)); hit = np.sqrt((high[:len(high) // 441 * 441].reshape(-1, 441) ** 2).mean(1))         # a hit would come back at each round
+    for s in range(mix, len(x) - long, RATE // 50):
+        a, b = x[s - mix:s:8], x[s + long - mix:s + long:8]; level = np.sqrt((x[s:s + long] ** 2).reshape(-1, long // 8)[:8].mean(1)) if long % 8 == 0 else np.array([np.sqrt((q ** 2).mean()) for q in np.array_split(x[s:s + long], 8)])
+        worst = ((a - b) ** 2).mean() / ((a ** 2).mean() + (b ** 2).mean()) + 2 * level.std() / level.mean() + .15 * hit[(s - mix) // 441:(s + long) // 441].max() / np.median(hit)
+        if best is None or worst < best[0]: best = worst, s
+    soft = np.sqrt(np.convolve(high ** 2, np.hanning(RATE // 10) / (RATE // 20), 'same')); x -= high * (1 - np.minimum(1, 1.1 * np.median(soft) / soft))      # what swells would beat time
+    s = best[1]; y = x[s:s + long].copy(); u = np.linspace(0, np.pi / 2, mix); y[-mix:] = y[-mix:] * np.cos(u) + x[s - mix:s] * np.sin(u); return y, begin + s / RATE
+
+def background(job):
+    """A piece of a sound that goes on in the next one: it ends by itself just before the frame, at the middle level, where the next one starts"""
+    y, size = job; w = np.ones(len(y)); w[-3:] = 300; return encode(y, w)
+
+def drone(original, begin, end, lengths, peak, hit=None):
+    """A low sound that goes round, in pieces of these frames. The time is bent by some thousandths of a second, so the wave crosses the middle where the pieces meet.
+    hit: (seconds, its lengths, piece it comes in place of, piece after it): the sound of that moment, that fades from the loop and back to it, at the speed 14: there is no room for more"""
+    y, place = loop(cutter(original), begin, end, sum(lengths)); gain = peak / abs(y).max(); y *= gain; long = len(y); zero = np.flatnonzero((y >= 0) != (np.roll(y, -1) >= 0))
+    joints = np.cumsum([0, *lengths]) / 60.0988 * RATE; near = [zero[abs(zero - j).argmin()] for j in joints[:-1]]
+    if joints[0] - near[0] == 0 or abs(near[0]) > 900: near[0] = zero[0]
+    near = np.array([*near, near[0] + long], float); jobs = []; t = np.arange(-long, 2 * long); wave = np.tile(y, 3)
+    def job(k, a, b, wave, t, cycles=CYCLES[15]):
+        size = int((k * FRAME - 8 * cycles - 150) // (128 * cycles)); n = (size * 16 + 1) * 8; assert size <= 255
+        at = a + (b - a) * np.arange(1, n + 1) / n; jobs.append((np.interp(at, t, wave), n))
+    for k, a, b in zip(lengths, near, near[1:]): job(k, a, b, wave, t)
+    print(f'    drone: from {place:.2f} s, joints moved by at most {abs(near - joints).max() / RATE * 1000:.1f} ms, cycles left {[round(k * FRAME - j[1] * CYCLES[15]) for k, j in zip(lengths, jobs)]}')
+    if hit:
+        when, sizes, old, new = hit; n = round(sum(sizes) / 60.0988 * RATE); edge = int(.05 * RATE); x = cutter(original)(when, sum(sizes)); f = np.fft.rfftfreq(len(x), 1 / RATE) + 1e-6
+        x = np.fft.irfft(np.fft.rfft(x) / np.sqrt(1 + (22 / f) ** 6) / np.sqrt(1 + (f / 2500) ** 6), len(x))[edge:edge + n] * gain
+        u = np.arange(n) / RATE; come, go = np.clip(u / .06, 0, 1), np.clip((u[-1] - u) / .15, 0, 1); i = np.arange(n)
+        x = x * np.sin(come * np.pi / 2) * np.sin(go * np.pi / 2) + np.interp(near[old] + i, t, wave) * np.cos(come * np.pi / 2) + np.interp(near[new] + i - n, t, wave) * np.cos(go * np.pi / 2)
+        top = abs(x).max(); x = np.where(abs(x) > 40, np.sign(x) * (40 + 20 * np.tanh((abs(x) - 40) / 20)), x); x[0] = x[-1] = 0; zero = np.flatnonzero((x[:-1] >= 0) != (x[1:] >= 0))
+        meet = [0, *(zero[abs(zero - j).argmin()] for j in np.cumsum(sizes)[:-1] / 60.0988 * RATE), n - 1]
+        for k, a, b in zip(sizes, meet, meet[1:]): job(k, a, b, x, i, CYCLES[14])
+        print(f'    hit: peak {top:.0f} of 62 before it is made softer')
+    return encoded(jobs, background)

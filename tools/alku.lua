@@ -2,7 +2,7 @@
 -- last cycle the NMI needs for them, and the frames asked for. Started by tools/alku_mesen.py
 -- Copyright (c) 2026 Infinity Factory. SPDX-License-Identifier: GPL-3.0-only. More in LICENSING.md
 local WANT, F, ren, late, last, where = {}, 0, false, 0, 0, ""
-for f in string.gmatch("150 700 1100 1500 1989 1990 1991 1992 2300 3300 3495 3496 3497 3498 3750 3900 4200", "%d+") do WANT[tonumber(f)] = 1 end
+for f in string.gmatch("1073 1623 2023 2423 2912 2913 2914 2915 3223 4223 4418 4419 4420 4421 4673 4823 5123", "%d+") do WANT[tonumber(f)] = 1 end
 emu.addMemoryCallback(function(a, v) ren = (v & 0x18) ~= 0 end, emu.callbackType.write, 0x2001)
 -- The ships and the explosion change the attributes ($5C00) while the picture is drawn: the MMC5 allows it
 local function vw(a)
@@ -29,5 +29,5 @@ emu.addEventCallback(function()
     for i = 1, #p do t[i] = string.format("%02x", p:byte(i)) end
     print("PNG " .. F .. " " .. before .. " " .. table.concat(t))
   end
-  if F == 5420 then print("LATE " .. late .. " " .. last .. " " .. where); emu.stop(0) end
+  if F == 6343 then print("LATE " .. late .. " " .. last .. " " .. where); emu.stop(0) end
 end, emu.eventType.endFrame)

@@ -13,15 +13,15 @@ from img2nes import NES, png, resize
 from lbm import load
 
 STEP, HZ, FPS = 4, 70, 60.0988                               # one frame of the ROM in STEP is kept, one in 2 of the original
-LAST = 38100
+LAST = 39023
 # part: scene, first and last frame of the ROM, about which frame of the original is the first one, how far it can be
 PARTS = {
-    'opening': ('alku', 3300, 3500, 1300, 1200), 'ships': ('ships', 4560, 5000, 0, 80), 'explosion': ('explosion', 5135, 5300, 0, 40), 'title': ('title', 5700, 5900, 0, 0),
-    'glenz': ('glenz', 6010, 8130, 59, 120), 'tunnel': ('tunnel', 8190, 9080, 11, 40), 'circles': ('techno', 9130, 10280, 0, 90), 'bars': ('techno', 10294, 11960, 1370, 120), 'troll': ('techno', 12080, 12480, 3400, 200),
-    'panic': ('panic', 12486, 12588, 0, 20), 'forest': ('forest', 12900, 14530, 0, 150), 'lens': ('lens', 14660, 15600, 0, 120), 'rotozoom': ('lens', 15640, 17220, 1224, 90),
-    'plasma': ('plasma', 17450, 19640, 40, 90), 'cube': ('plasma', 19670, 21350, 2653, 90), 'dots': ('dots', 21490, 23530, 133, 40), 'water': ('water', 23650, 25300, 40, 150),
-    'coman': ('coman', 25520, 26950, 180, 150), 'jelly': ('jelly', 27120, 27780, 0, 90), 'city': ('city', 28040, 31140, 270, 90),
-    'end': ('end', 31300, 31455, 130, 0), 'credits': ('credits', 31560, 38025, 40, 60)}
+    'opening': ('alku', 4223, 4423, 1300, 1200), 'ships': ('ships', 5483, 5923, 0, 80), 'explosion': ('explosion', 6058, 6223, 0, 40), 'title': ('title', 6623, 6823, 0, 0),
+    'glenz': ('glenz', 6933, 9053, 59, 120), 'tunnel': ('tunnel', 9113, 10003, 11, 40), 'circles': ('techno', 10053, 11203, 0, 90), 'bars': ('techno', 11217, 12883, 1370, 120), 'troll': ('techno', 13003, 13403, 3400, 200),
+    'panic': ('panic', 13409, 13511, 0, 20), 'forest': ('forest', 13823, 15453, 0, 150), 'lens': ('lens', 15583, 16523, 0, 120), 'rotozoom': ('lens', 16563, 18143, 1224, 90),
+    'plasma': ('plasma', 18373, 20563, 40, 90), 'cube': ('plasma', 20593, 22273, 2653, 90), 'dots': ('dots', 22413, 24453, 133, 40), 'water': ('water', 24573, 26223, 40, 150),
+    'coman': ('coman', 26443, 27873, 180, 150), 'jelly': ('jelly', 28043, 28703, 0, 90), 'city': ('city', 28963, 32063, 270, 90),
+    'end': ('end', 32223, 32378, 130, 0), 'credits': ('credits', 32483, 38948, 40, 60)}
 SIZES = [(h, y) for h in (160, 180, 200, 212, 224, 232, 240, 256) for y in range(-24, 241 - h + 24, 4) if abs(y - (240 - h) / 2) <= 32]
 
 FIXED = {'opening': (240, 24), 'ships': (240, -6), 'explosion': (240, -6)}     # height and place are known: the horizon has 180 lines from 24

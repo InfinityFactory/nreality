@@ -5,7 +5,7 @@ import subprocess, sys
 import numpy as np
 
 d = np.load('build/glenz.npz'); shapes, name, pick, wait, pal = d['shapes'], d['name'], d['pick'], d['wait'], d['pal'][d['group']]
-run = subprocess.Popen(['node', '--no-warnings', 'tools/frames.mjs', *sys.argv[1:3], '8500', '5300'], stdout=subprocess.PIPE)
+run = subprocess.Popen(['node', '--no-warnings', 'tools/frames.mjs', *sys.argv[1:3], '9423', '6223'], stdout=subprocess.PIPE)
 size, last, f, bad, checked, latest, lasts, start, colours, black = 27 + 61440, 0, 0, 0, 0, 0, np.zeros(len(wait) + 1, int), None, {}, None
 while len(b := run.stdout.read(size)) == size:
     f += 1; b = np.frombuffer(b, np.uint8); now = int(b[25]) + 256 * int(b[26]) if f > 20 else 0; s, last = last, now

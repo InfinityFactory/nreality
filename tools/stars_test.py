@@ -86,7 +86,7 @@ def main():
     a, b = [[float(np.median(v)) for v in w] for w in (mine, his)]
     print('speed of the stars, by light, in the ROM and in the original:', *[f'{x:.2f}/{y:.2f}' for x, y in zip(a, b)], '; stars every 300 frames, original/ROM:', *count)
     print(f'texts like the original: {like[0]:.2f} {like[1]:.2f}; their first line is {min(late):+d} to {max(late):+d} lines from its place of that moment')
-    first_text, power = picture_change('', '', 10, 1000); after, back = picture_change('select', f'start:{BACK}', BACK + 5, 1000); lost = same(first_text, after)
+    first_text, power = picture_change('', '', 10, 1923); after, back = picture_change('select', f'start:{BACK}', BACK + 5, 1923); lost = same(first_text, after)
     print(f'START: the opening shows {back - BACK} frames later, {power} from a normal power on; {lost} of {min(len(first_text), len(after))} frames differ')
     sys.exit(not (ok and not lost and len(first_text) > 400 and min(like) > .9 and max(map(abs, late)) < 10 and all(abs(x / y - 1) < .25 for x, y in zip(a, b))))
 

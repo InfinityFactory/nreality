@@ -9,7 +9,7 @@ import pieces
 from s3m import Module
 
 FPS, CPU, BANK = 60.0988, 1789772.7, 8192
-HOLES = {35: (448, BANK), 43: (5184, BANK), 85: (5120, BANK), 100: (1856, 6272), 103: (6208, BANK), 104: (6144, BANK), 111: (5888, BANK), 125: (5440, BANK)}
+HOLES = {35: (448, BANK), 43: (5184, BANK), 83: (1984, BANK), 85: (5120, BANK), 100: (1856, 6272), 103: (6208, BANK), 104: (6144, BANK), 111: (5888, BANK), 125: (5440, BANK)}
 # room left in banks of the graphics: bank, where it begins and ends; the same in cfg/mmc5.cfg
 DMC_RATES = [CPU / x for x in (428,380,340,320,286,254,226,214,190,160,142,128,106,84,72,54)]
 NOISE = [CPU / x for x in (4,8,16,32,64,96,128,160,202,254,380,508,762,1016,2034,4068)]
@@ -42,6 +42,7 @@ class Song:
     loud, lift, hold, stay = 1.4, 1, 1.5, 1.15
     under, silent, fade, same, noise, bass, attack, goes_on, until = .4, {}, {}, {}, 1, [], .3, {}, {}
     stab = {}                                    # instrument -> (first (order, row), first after it, its chord there), in the place of the pitch in parts
+    drone, lead = None, 0
     recorded, once, aloud, voices, voice, plain, hits = [], (), 260, [], (), [], {}
     liked, clear, beat = ((0xFF, 0), (0xFF, 0)), {}, {}
 
@@ -49,9 +50,20 @@ class Song0(Song):
     segments = [0x02, 0x12, 0x46]
     # The module jumps from its last order to 21, for ever, and from the end of the hidden part to 19
     goes_on, until = {0x12: 0x21, 0x46: 0x19}, {0x46: 0x19}
-    # The opening swells for 38 seconds with hardly a note: on the NES it is only a drone, so the
-    # song stays silent, but keeps its time, until order 5. It also sounds better without any noise
+    # The opening swells for 38 seconds with hardly a note: on the NES it is a recording that
+    # goes round (`drone`), and the voices stay silent, but keep their time, until order 5. It also sounds better without any noise
     silent, noise = {0x02: 5}, 0
+    drone = 0x02, 28.3, 32.75, (49, 49, 49, 36, 36, 23), 38
+    hit = 4 * 64 + 28, (35,), 4, 1, 4     # the deep hit before the music, recorded: its row, frames, first piece of the loop at the start, pieces that it takes the place of and that comes after
+    lead = 128                                # rows of the orders 0 and 1, with only that sound, on a black screen: they come before the first segment
+    @staticmethod
+    def opening(frames):
+        """The first music comes in over the low sound, that ends only with the first drum: so no triangle under it,
+        only a soft cymbal. The last frame stays as it is: the packets after it count on its registers"""
+        at = {g['r']: k for k, g in enumerate(frames) if g['r']}; music = at[5, 0]
+        for k, g in enumerate(frames[:-1]):
+            g['t'] = None
+            if 0 <= (n := k - music) < 110: g['n'] = (1 if n < 15 or n >= 75 else 2) << 4 | 4
     parts = {
         1: (P, 464.3, 0, .60),  5: (P, 462.4, 0, .75), 12: (P, 232.0, 0, .80), 13: (P, 464.5, 1, .90),
         4: (P, 928.0, 0, .70), 14: (P, 232.2, 0, .80),
@@ -382,17 +394,17 @@ class Stream:
     """The packets of all the songs. Frames that are already there are not written again: a command plays them from their place.
     Only frames written in full can be played again, and without a new place in the song among them"""
     CALL = 5                                                     # bytes of the command
-    def __init__(self): self.data, self.runs, self.index = bytearray(), [[]], {}
+    def __init__(self): self.data, self.runs, self.index, self.moves, self.played = bytearray(), [[]], {}, {}, {}
     def here(self): return bytes([len(self.data) & 255, 0x80 | len(self.data) % BANK >> 8, len(self.data) // BANK])
     def write(self, b):
         if len(self.data) % BANK + len(b) > BANK - 2: self.data += b'\x10\x41'; self.data += bytes(-len(self.data) % BANK)   # $41 = next bank
         at = self.here(); self.data += b; return at
     def longest(self, packs, k, end):
-        best = 0, None
+        best = 0, None, []
         for run, i in self.index.get(tuple(p for _, p in packs[k:k+2]), ()):
             n = 0
             while k + n < end and i + n < len(run) and n < 255 and run[i+n][0] == packs[k+n][1]: n += 1
-            if n > best[0]: best = n, run[i][1]
+            if n > best[0]: best = n, run[i][1], run[i:i+n]
         return best
     def add(self, packs, stops):
         """stops: frames where the song can come from elsewhere. Returns the place of the stops"""
@@ -400,20 +412,43 @@ class Stream:
         while k < len(packs):
             if packs[k][0] or k in stops: self.runs.append([])
             if k in stops: place[k] = self.write(packs[k][0])
-            elif packs[k][0]: self.write(packs[k][0])
-            end = next(e for e in ends if e > k); n, at = self.longest(packs, k, end)
-            if n and gain(n, k) > self.CALL + 1: self.write(bytes([0x10, at[1] - 0x20, n, at[0], at[2]])); self.runs.append([]); k += n; continue
+            elif packs[k][0]: self.moves[k] = len(self.data); self.write(packs[k][0])
+            end = next(e for e in ends if e > k); n, at, there = self.longest(packs, k, end)
+            if n and gain(n, k) > self.CALL + 1: self.write(bytes([0x10, at[1] - 0x20, n, at[0], at[2]])); self.runs.append([]); self.played |= {bytes(p): len(b) for b, p in there}; k += n; continue
             run = self.runs[-1]; run.append((packs[k][1], self.write(packs[k][1]))); k += 1
             if len(run) > 1: self.index.setdefault(tuple(p for p, _ in run[-2:]), []).append((run, len(run) - 2))
         self.runs.append([]); return place
+    def replace(self, packs, begin, end):
+        """Other packets for the first frames of the song, written at the end of the stream and played from there: nothing after them moves, and the
+        parts with no time to spare find the music where it was. begin: where the song starts, end: where the frame after these is. Returns the new start"""
+        ends = [k for k, p in enumerate(packs) if p[0]] + [len(packs)]; assert ends[0] == 0
+        blocks = [(k, min(125, b - k)) for a, b in zip(ends, ends[1:]) for k in range(a, b, 125)]; start = end - 5 * len(blocks) - sum(len(p[0]) for p in packs)
+        used = [0] * end                                         # what was there before is played no more, but for the frames that later calls want
+        for p in range(begin, end):
+            n = self.played.get(bytes([p & 255, 0x80 | p % BANK >> 8, p // BANK]), 0); used[p:p + n] = [1] * n
+        assert begin <= start and end <= BANK and not any(used[start:]), 'a later frame is played from here'
+        gaps, p, calls = [], begin, {}
+        while p < start:
+            q = p
+            while q < start and not used[q]: q += 1
+            if q > p: gaps.append([p, q])
+            p = q + 1
+        bytes_of = {k: b''.join(p for _, p in packs[k:k+n]) for k, n in blocks}
+        for k, n in sorted(blocks, key=lambda x: -len(bytes_of[x[0]])):          # the longest first, each in the tightest gap
+            b = bytes_of[k]; g = min((g for g in gaps if g[1] - g[0] >= len(b)), key=lambda g: g[1] - g[0], default=None)
+            if g: at = bytes([g[0] & 255, 0x80 | g[0] >> 8, 0]); self.data[g[0]:g[0] + len(b)] = b; g[0] += len(b)
+            else: at = self.write(b)
+            calls[k] = packs[k][0] + bytes([0x10, at[1] - 0x20, n, at[0], at[2]])
+        calls = b''.join(calls[k] for k, _ in blocks); assert len(calls) == end - start
+        self.data[start:end] = calls; return start
 
 SONGS = [Song0, Song1]
 
-def pack(found, rooms):
-    """rooms: [bytes, how many they can be], and more if they are not enough. Returns the room, address and length of each piece"""
+def pack(found, rooms, fixed={}, late=()):
+    """rooms: [bytes, how many they can be], and more if they are not enough. fixed: piece -> its room. late: pieces for the room that the others leave. Returns the room, address and length of each piece"""
     place = {}
-    for i in sorted(range(len(found)), key=lambda i: -len(found[i])):
-        d = found[i]; fits = [n for n, (b, most) in enumerate(rooms) if len(b) + -len(b) % 64 + len(d) <= most]
+    for i in sorted(range(len(found)), key=lambda i: (i not in fixed, i in late, -len(found[i]))):
+        d = found[i]; fits = [n for n, (b, most) in enumerate(rooms) if fixed.get(i, n) == n and len(b) + -len(b) % 64 + len(d) <= most]
         if not fits: fits = [len(rooms)]; rooms.append([bytearray(), BANK])
         b = rooms[fits[0]][0]; b += bytes(-len(b) % 64); place[i] = fits[0], len(b) // 64, len(d) // 16; b += d
     return place
@@ -453,7 +488,7 @@ def play_pieces(player, source, m, song, frames):
     at.update({k: (i + len(found), 15) for k, i in there.items()}); return found + others, at
 
 def main(player, out, *sources):
-    songs, found, smp, table = [], [], bytearray(), []               # first all the frames and all the sounds, then the stream
+    songs, found, opening, until, lead, smp, table = [], [], {}, 0, 0, bytearray(), []               # first all the frames and all the sounds, then the stream
     for number, (song, src) in enumerate(zip(SONGS, sources)):
         m = Module(src); env = [Loudness(s) if s and s.data else None for s in m.samples]
         bank, first, segments = bytearray(), len(table), []       # one bank of drums for each song
@@ -471,20 +506,29 @@ def main(player, out, *sources):
             if song.recorded: more, there = play_pieces(player, src, m, song, frames); sounds |= {k: (i + len(found), speed) for k, (i, speed) in there.items()}; found += more
             more, there = hits(m, song, frames); sounds |= {k: (i + len(found), speed) for k, (i, speed) in there.items()}; found += more
             if more: print(f'    drums with their own end: {len(more)}, {sum(map(len, more))} bytes')
+            if song.drone and song.drone[0] == start:           # before the first drum, the low sound of the opening
+                opening = {}; n = len(song.drone[3]); (row, sizes, first, old, new) = song.hit; more = pieces.drone(pieces.render(player, src, 45), *song.drone[1:], (row * .12 - 5 / FPS, sizes, old, new)); i = first; k = 0; lead = int(song.lead * .12 * FPS); stop = lead + min(k for k, g in enumerate(frames) if g['d'] is not None)
+                while k < stop:
+                    if k == lead + math.ceil((row - song.lead) * .12 * FPS) - 5:       # the hit, 5 frames after its piece begins
+                        assert i == old; i = new
+                        for j, size in enumerate(sizes): opening[k] = len(found) + n + j; k += size
+                    opening[k] = i + len(found); k += song.drone[3][i]; i = (i + 1) % n
+                assert len(set(opening.values())) == len(more)
+                print(f'    drone: {sum(map(len, more))} bytes, frames 0 to {min(k, stop)}, first drum {stop}, order 5 at {lead + at[5]}'); found += more; until = at[6]
             segments.append((start, frames, at, sounds))
         songs.append((number, song, bank, segments))
     first = {}; same = [first.setdefault(d, len(first)) for d in found]; found = list(first)   # the same sound in two places is there once
     for *_, segments in songs:
         for *_, sounds in segments: sounds.update({k: (same[i], speed) for k, (i, speed) in sounds.items()})
-    assert len(table) <= 15; begin = 1
+    opening = {k: same[i] for k, i in opening.items()}; late = {i for i in opening.values() if list(opening.values()).count(i) == 1}; assert len(table) <= 15; begin = 1
     while True:                                                 # the sounds go after the music, whose length is known only at the end
         holes = {b: bytearray(k) for b, (k, _) in HOLES.items()}
-        rooms = [*([h, HOLES[b][1]] for b, h in holes.items()), [songs[1][2][:], BANK]]; old = len(rooms); place = pack(found, rooms); banks = *holes, 124, *range(begin, 32)
-        assert begin + len(rooms) - old <= 32, 'the music does not fit'
+        rooms = [*([h, HOLES[b][1]] for b, h in holes.items()), [songs[0][2][:], BANK], [songs[1][2][:], BANK]]; old = len(rooms); place = pack(found, rooms, {opening[max(opening)]: old - 2}, late); banks = *holes, 126, 124, *range(begin, 32)
+        assert begin + len(rooms) - old <= 29, 'the music does not fit: the city is in banks 29 to 31'
         stream, starts, drums, plays, text, total = Stream(), [], [], [], '', 0; data = stream.data
         for number, song, bank, segments in songs:
             if number: data += bytes((song.place - len(data)) % 256)
-            where, frame = {}, {}
+            where, frame, stream.moves = {}, {}, {}
             for start, frames, at, sounds in segments:
                 away, frames = False, [dict(g) for g in frames]  # the first drum after a sound takes the bank of the drums back
                 for k, g in enumerate(frames):
@@ -495,12 +539,23 @@ def main(player, out, *sources):
                 open(f'{out}.{len(starts)}.trace', 'wb').write(tr)
                 starts.append((len(data) // BANK, len(data) % BANK)); drums.append(number)
                 for k, p in stream.add(packs, loops).items(): n = next(o for o in at if at[o] == k); where[n] = p; frame[n] = k
+                if len(starts) == 1: until_at = stream.moves[until]
                 if start in song.goes_on: n = song.goes_on[start]; stream.write(b'\x10\x42' + where[n]); text += f'    goes on at order {n:02X}, frame {frame[n]}\n'
                 else: stream.write(b'\x10\x44')                 # the end of the segment
+        frames = [dict(g) for g in songs[0][3][0][1][:until]]; songs[0][1].opening(frames)
+        rows = {lead + math.ceil((n - songs[0][1].lead) * .12 * FPS): divmod(n, 64) for n in range(songs[0][1].lead)}; frames = [frames[1] | {'r': rows.get(k), 'd': None} for k in range(lead)] + frames
+        for n, k, *p in plays:
+            if n == 0 and k < until: frames[lead + k]['d'] = tuple(p)
+        plays = [(n, k + lead * (n == 0), *p) for n, k, *p in plays]
+        for k, i in opening.items(): n, adr, size = place[i]; frames[k]['d'] = (0xEF if i in late else 0xFF), 0x80 | banks[n], adr, size; plays.append((0, k, *frames[k]['d']))
+        assert banks[n] == 126                                  # the last piece leaves the bank of the drums there
+        packs, tr = encode(frames); starts[0] = (0, stream.replace(packs, 0, until_at)); plays.sort()
+        with open(f'{out}.0.trace', 'r+b') as f: rest = f.read()[until * len(tr) // len(frames):]; f.seek(0); f.write(tr + rest)
+        text = text.replace('\n', f'; before it, {lead} frames of the orders 0 and 1\n', 1)
         size = len(data); used = -(-size // BANK)
         if used == begin: break
         begin = used
-    songs[1][2][:] = rooms[old - 1][0]
+    songs[0][2][:], songs[1][2][:] = rooms[old - 2][0], rooms[old - 1][0]
     for _, _, bank, _ in songs: smp += bank + bytes(BANK - len(bank))
     sounds = b''.join(bytes(b) + bytes(BANK - len(b)) for b, _ in rooms[old:]); data += bytes(begin * BANK - size) + sounds; data += b'\xFF' * (32 * BANK - len(data))
     print(text, end='')

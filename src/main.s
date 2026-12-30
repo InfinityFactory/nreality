@@ -48,6 +48,8 @@ code:    .res 1216          ; writes to the video memory, prepared by the parts
     .incbin "build/music.35.hole", 448
 .segment "VOICE43"
     .incbin "build/music.43.hole", 5184
+.segment "VOICE83"
+    .incbin "build/music.83.hole", 1984
 .segment "VOICE85"
     .incbin "build/music.85.hole", 5120
 .segment "VOICE100"

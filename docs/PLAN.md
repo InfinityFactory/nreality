@@ -70,6 +70,11 @@ The plasma (`liked`) keeps the old drums and voices: it sounds right that way. O
 The other voices come while the music plays: "get down" at 1:19, one at 5:03 and 5:10, and a shout, or a hit, in the last minutes. There only the voice and the drums are recorded,
 for the DPCM channel plays one sound at a time, and the other channels go on. These are 23 KB. The end of banks that were not full takes some of the pieces (`HOLES` of `tools/music.py`, `VOICE..` in `cfg/mmc5.cfg`).
 
+The opening is a low sound alone, on a black screen and then under the texts. It is a recording that goes round on the DPCM channel (`drone`): 242 frames in 6 pieces, joined where the wave
+crosses the middle. The place was chosen because it is even and has no hit in it, which would come back every 4 seconds. As in the original, it goes on under the first melody until the first drum. The deep hit 4 seconds
+before the melody is recorded too. All this is 18 KB, and nearly fills the room for the sounds.
+Part 04 needs the music to stay at its place in the banks: the new packets of the opening go in the room of the old ones and at the end of the stream (`Stream.replace`).
+
 The player has to be fast, because part 04 has no time to spare: a pulse that only changes its volume takes the short way.
 
 The stream does not write the same frames twice: a command of 5 bytes plays up to 255 frames from another place, then the player comes back.
@@ -79,8 +84,8 @@ The songs repeat themselves, so it takes a quarter less.
 
 1. Startup and title, checked in emulators. **Done.**
 2. Music engine and S3M converter, with a first arrangement of both songs. **Done.** The
-   first song uses no noise channel and stays silent during its opening
-   swell. Finer work on the arrangements comes after the graphics.
+   first song uses no noise channel, but for a soft cymbal when its melody comes in, and only a
+   recording plays during its opening swell. Finer work on the arrangements comes after the graphics.
 3. The parts in the order of the demo, starting from the first: the opening decides whether
    people keep watching. **All done.**
    What is left: the judgement on the new arrangement of the music, and a try on a real console.
@@ -89,7 +94,8 @@ The songs repeat themselves, so it takes a quarter less.
 
 ## Differences from the original in part 00
 
-- The first 15 seconds of black are cut: the song starts from order 2, with the first text.
+- The low sound of the first 46 seconds is a recording of 4 seconds that goes round: it does not swell or change as in the original. In the 15 seconds of black it is
+  about 5 dB too loud, and it does not get softer when the melody comes in.
 - The credits are a little higher, over the sky only: a text replaces whole 8x8 squares.
 - The slate blue of the ground, which the NES does not have, is a mix of points of black, dark blue and grey; the glow behind the
   mountains is made of scattered purple points on black.

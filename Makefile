@@ -134,7 +134,7 @@ build/part5.nes: $(ROM)
 test: test-opening test-title test-song0 test-song1 test-glenz test-tunnel test-techno test-panic test-forest test-lens test-plasma test-dots test-water test-coman test-jelly test-city test-end test-credits test-scroller test-loop test-stars test-song2
 
 test-opening: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/alku_test.py $(ROM) build/labels.txt 6000
+	JSNES="$(JSNES)" $(PY) tools/alku_test.py $(ROM) build/labels.txt 6923
 
 test-title: build/title.nes
 	mkdir -p build/jsnes
@@ -145,46 +145,46 @@ test-glenz: $(ROM)
 	JSNES="$(JSNES)" $(PY) tools/glenz_test.py $< build/labels.txt
 
 test-tunnel: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/tunnel_test.py $< build/labels.txt $(PORT)/Parts/TUNNELI/Tunneli_Data.cpp 7500
+	JSNES="$(JSNES)" $(PY) tools/tunnel_test.py $< build/labels.txt $(PORT)/Parts/TUNNELI/Tunneli_Data.cpp 8423
 
 test-techno: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/techno_test.py $< build/labels.txt build/techno.inc $(PORT)/Parts/TECHNO/KOE_Data.cpp $(ORIG)/TECHNO/TROLL.UP 9000
+	JSNES="$(JSNES)" $(PY) tools/techno_test.py $< build/labels.txt build/techno.inc $(PORT)/Parts/TECHNO/KOE_Data.cpp $(ORIG)/TECHNO/TROLL.UP 9923
 
 test-panic: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/panic_test.py $< build/labels.txt $(ORIG)/TECHNO/TROLL.UP 12400
+	JSNES="$(JSNES)" $(PY) tools/panic_test.py $< build/labels.txt $(ORIG)/TECHNO/TROLL.UP 13323
 
 test-forest: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/forest_test.py $< build/labels.txt $(PORT)/Parts/FOREST/Forest_Data.cpp build/forest.npz 12800
+	JSNES="$(JSNES)" $(PY) tools/forest_test.py $< build/labels.txt $(PORT)/Parts/FOREST/Forest_Data.cpp build/forest.npz 13723
 
 test-lens: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/lens_test.py $< build/labels.txt build/lens 14500
+	JSNES="$(JSNES)" $(PY) tools/lens_test.py $< build/labels.txt build/lens 15423
 
 test-plasma: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/plasma_test.py $< build/labels.txt $(PORT)/Parts/PLZPART/PLZ_Data.cpp 17300
+	JSNES="$(JSNES)" $(PY) tools/plasma_test.py $< build/labels.txt $(PORT)/Parts/PLZPART/PLZ_Data.cpp 18223
 
 test-dots: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/dots_test.py $< build/labels.txt build/dots.npz 21300
+	JSNES="$(JSNES)" $(PY) tools/dots_test.py $< build/labels.txt build/dots.npz 22223
 
 test-water: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/water_test.py $< build/labels.txt build/water.npz 23500
+	JSNES="$(JSNES)" $(PY) tools/water_test.py $< build/labels.txt build/water.npz 24423
 
 test-coman: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/coman_test.py $< build/labels.txt $(PORT)/Parts/COMAN/COMAN_Data.cpp $(PORT)/Parts/Common.cpp build/coman.npz 25300
+	JSNES="$(JSNES)" $(PY) tools/coman_test.py $< build/labels.txt $(PORT)/Parts/COMAN/COMAN_Data.cpp $(PORT)/Parts/Common.cpp build/coman.npz 26223
 
 test-jelly: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/jelly_test.py $< build/labels.txt build/jelly.npz 27000
+	JSNES="$(JSNES)" $(PY) tools/jelly_test.py $< build/labels.txt build/jelly.npz 27923
 
 test-city: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/city_test.py $< build/labels.txt build/city.npz 27700
+	JSNES="$(JSNES)" $(PY) tools/city_test.py $< build/labels.txt build/city.npz 28623
 
 test-end: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/end_test.py $< build/labels.txt build/end.npz 31100
+	JSNES="$(JSNES)" $(PY) tools/end_test.py $< build/labels.txt build/end.npz 32023
 
 test-credits: $(ROM)
-	JSNES="$(JSNES)" $(PY) tools/credits_test.py $< build/labels.txt build/credits.npz 31400
+	JSNES="$(JSNES)" $(PY) tools/credits_test.py $< build/labels.txt build/credits.npz 32323
 
 test-scroller: $(ROM) build/scenes
-	JSNES="$(JSNES)" $(PY) tools/scroller_test.py $< build/labels.txt build/scroller.npz build/scenes $(ORIG)/MAIN/DATA/ENDSCROL.TXT 37900 14000
+	JSNES="$(JSNES)" $(PY) tools/scroller_test.py $< build/labels.txt build/scroller.npz build/scenes $(ORIG)/MAIN/DATA/ENDSCROL.TXT 38823 14000
 
 # The end of the first song, which goes on from its order 21 (its frame is in build/music.txt), and a round more
 test-loop: build/loop.nes
